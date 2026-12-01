@@ -174,8 +174,9 @@ publisher endpoint validation. Do not assume every event delivery performed by
 other packages uses this client; those senders need their own configuration.
 
 - With `enableMTLS`, the client loads `clientCertPath` and `clientKeyPath`
-  when provided. A load failure is logged and the request proceeds without a
-  client certificate; a callback requiring mTLS will reject it.
+  when provided. Missing or unusable credentials block outbound requests
+  locally while the inbound API stays available. Restart the server after
+  provisioning or replacing the callback keypair.
 - With `enableOAuth` and a nonempty `serviceAccountToken` path, the transport
   reads the token file on each HTTPS request and attaches a Bearer header.
   This also works when mTLS is disabled. A missing/empty token leaves the

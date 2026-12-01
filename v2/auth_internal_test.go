@@ -15,13 +15,61 @@
 package restapi
 
 import (
+	"context"
 	"crypto/tls"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
 )
+
+type testTokenValidator func(string) (*TokenInfo, error)
+
+func (f testTokenValidator) ValidateToken(_ context.Context, token string, _ []string) (*TokenInfo, error) {
+	return f(token)
+}
+
+func TestBearerScheme(t *testing.T) {
+	for _, tc := range []struct {
+		header string
+		want   int
+	}{
+		{"bEaReR test-token", http.StatusNoContent},
+		{"BEARER test-token", http.StatusNoContent},
+		{"Bearer ", http.StatusUnauthorized},
+		{"Basic test-token", http.StatusUnauthorized},
+	} {
+		t.Run(tc.header, func(t *testing.T) {
+			s := &Server{authConfig: &AuthConfig{EnableOAuth: true}}
+			s.SetTokenValidator(testTokenValidator(func(token string) (*TokenInfo, error) {
+				if token != "test-token" {
+					t.Fatalf("unexpected token %q", token)
+				}
+				return &TokenInfo{}, nil
+			}))
+			req := httptest.NewRequest(http.MethodGet, "/subscriptions", nil)
+			req.Header.Set("Authorization", tc.header)
+			rec := httptest.NewRecorder()
+			s.combinedAuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusNoContent)
+			})).ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d", rec.Code, tc.want)
+			}
+		})
+	}
+}
+
+func TestOutboundMTLSWithoutClientCertificate(t *testing.T) {
+	// A nil underlying transport ensures the request is rejected before dialing.
+	tr := &mutualTLSTransport{}
+	req := httptest.NewRequest(http.MethodPost, "https://callback.example/events", nil)
+	if _, err := tr.RoundTrip(req); err == nil {
+		t.Fatal("outbound request accepted without a client certificate")
+	}
+}
 
 // captureRoundTripper records the last request it saw and returns a 204.
 type captureRoundTripper struct {
