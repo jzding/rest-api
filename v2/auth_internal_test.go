@@ -66,7 +66,9 @@ func TestOutboundMTLSWithoutClientCertificate(t *testing.T) {
 	// A nil underlying transport ensures the request is rejected before dialing.
 	tr := &mutualTLSTransport{}
 	req := httptest.NewRequest(http.MethodPost, "https://callback.example/events", nil)
-	if _, err := tr.RoundTrip(req); err == nil {
+	resp, err := tr.RoundTrip(req)
+	if err == nil {
+		_ = resp.Body.Close()
 		t.Fatal("outbound request accepted without a client certificate")
 	}
 }
