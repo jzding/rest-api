@@ -15,7 +15,7 @@ This guide describes the behavior implemented in [v2/auth.go](v2/auth.go) and
   login flow, parse JWTs, fetch JWKS, or include a Kubernetes client.
 
 Both mechanisms are required when both are enabled. Enabling bearer-token
-authentication without installing a validator makes protected non-loopback
+authentication without installing a validator makes protected
 requests fail with HTTP 401.
 
 cloud-event-proxy installs a Kubernetes TokenReview validator. A different
@@ -145,7 +145,7 @@ There are no `oauthIssuer`, `oauthJWKSURL`, `requiredScopes`, or singular
 ## Certificates and trust
 
 The server refuses to start in mTLS mode without a usable CA pool or serving
-keypair. A trusted client certificate is required on protected non-loopback
+keypair. A trusted client certificate is required on protected
 requests, but the middleware does not map its subject to endpoint permissions.
 
 OpenShift Service CA can provide the serving certificate. It does not provide

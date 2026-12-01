@@ -19,7 +19,7 @@ with the existing `enableOAuth` field). For detailed configuration instructions,
 
 - **Delegated Validation**: The embedding application installs a `TokenValidator`; cloud-event-proxy supplies a Kubernetes TokenReview implementation. The library performs no local JWT parsing or JWKS fetching.
 - **Audience Binding**: `requiredAudiences` is passed to the validator. Use an audience dedicated to the service when service-specific isolation is required.
-- **Fail Closed**: Protected non-loopback requests are rejected when bearer authentication is enabled without an installed validator, or when validation fails.
+- **Fail Closed**: Protected requests are rejected when bearer authentication is enabled without an installed validator, or when validation fails.
 - **mTLS Certificate Validation**: Client certificates are verified against the configured CA
 - **SSRF Hardening**: Caller-supplied endpoint URIs are validated (resolve-then-connect, no redirects) before the server dials them
 

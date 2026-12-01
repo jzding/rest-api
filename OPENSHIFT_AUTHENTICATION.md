@@ -7,25 +7,22 @@ behavior, health exemptions, client certificates, and outbound push handling.
 
 ## Why This Approach?
 
-### Benefits for All Cluster Sizes:
+| Capability | Verdict | What the operator or administrator supplies |
+| --- | --- | --- |
+| Serving identity | ✅ Service CA | Issues and renews the shared publisher Service certificate. |
+| Client identity | Separate provisioning | Issue a clientAuth keypair for each direction and publish its issuer CA. |
+| Bearer validation | ✅ TokenReview | Grant each validating ServiceAccount permission to create TokenReviews. |
+| Rotation | Restart required | Restart the CEPv1 process after mounted TLS material changes. |
+| Multi-node routing | Node-specific Service | The secured consumer routes to the target node and verifies the shared certificate name. |
 
-| Aspect | Single Node | Multi-Node | Improvement |
-|--------|-------------|------------|-------------|
-| **Complexity** | ✅ Low | ✅ Low | Same simple configuration |
-| **Resource Usage** | ✅ Minimal | ✅ Minimal | No additional operators |
-| **High Availability** | ❌ Single point | ✅ **HA Built-in** | OAuth server runs in HA mode |
-| **Performance** | ✅ Good | ✅ **Excellent** | Better throughput in multi-node |
-| **Maintenance** | ✅ Automatic | ✅ Automatic | Same automation, better resilience |
-| **Cost** | ✅ Free | ✅ Free | No additional licensing |
+### Issuer choices
 
-### Comparison with Alternatives:
-
-| Approach | Single Node | Multi-Node | Complexity | Resource Usage |
-|----------|-------------|------------|------------|----------------|
-| **Service CA + TokenReview** | ✅ **Perfect** | ✅ **Perfect** | ✅ Low | ✅ Minimal |
-| cert-manager + Auth Operator | ⚠️ Overkill | ⚠️ Overkill | ❌ High | ❌ High |
-| Service Mesh | ❌ Overkill | ⚠️ Overkill | ❌ Very High | ❌ Very High |
-| Manual certificates | ⚠️ Maintenance burden | ❌ Poor | ❌ Very High | ⚠️ Low |
+| Approach | Verdict for CEPv1 |
+| --- | --- |
+| Service CA + Kubernetes TokenReview | ✅ Built into OpenShift for serving certificates and bearer validation. Supply the client issuer separately. |
+| cert-manager | ✅ Supported by the example setup for client certificates. Requires an installed issuer and distribution of its public CA. |
+| OpenSSL helper | Suitable for a lab. The operator running the helper is responsible for the CA signing key and renewals. |
+| Service mesh | Separate integration. The feature branches authenticate requests in the application. |
 
 ## Architecture
 

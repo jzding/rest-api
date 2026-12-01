@@ -669,7 +669,7 @@ func (s *Server) Start() {
 	//     description: Unauthorized. Authentication required (mTLS and/or OAuth).
 	api.Handle("/subscriptions", applyAuth(s.deleteAllSubscriptions, true)).Methods(http.MethodDelete)
 
-	// *** Internal API ***
+	// Legacy HTTP operations on the same authenticated router as the consumer API.
 
 	api.Handle("/publishers/{publisherid}", applyAuth(s.getPublisherByID, true)).Methods(http.MethodGet)
 	api.Handle("/publishers/{publisherid}", applyAuth(s.deletePublisher, true)).Methods(http.MethodDelete)
