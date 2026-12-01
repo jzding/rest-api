@@ -8,7 +8,7 @@ This guide describes the behavior implemented in [v2/auth.go](v2/auth.go) and
 
 - **mTLS** (`enableMTLS`): the TLS listener verifies presented client
   certificates against `caCertPath`. Protected HTTP handlers require a client
-  certificate for non-loopback requests.
+  certificate for requests.
 - **Bearer tokens** (`enableOAuth`, the existing configuration name): the
   library calls a `TokenValidator` installed by the embedding application with
   `Server.SetTokenValidator`. The library does not issue tokens, run an OAuth
@@ -69,31 +69,24 @@ claims locally.
 All paths below are relative to the configured API prefix, normally
 `/api/ocloudNotifications/v2`.
 
-| Routes | Non-loopback requests |
+| Routes | HTTP request requirements |
 | --- | --- |
 | Subscription create, read, delete, and status ping | Require each enabled authentication mechanism |
 | Publisher create, read, and delete | Require each enabled authentication mechanism |
 | CurrentState, create/event, log, dummy, dummy2 | Require each enabled authentication mechanism |
 | `GET /health` | No bearer token or client certificate required |
 
-The middleware trusts requests whose remote address is loopback and skips its
-authentication checks. That exemption is based on the connection's remote
-address, not the Host header. With host networking, loopback represents the
-node's network namespace rather than an isolated pod namespace. Account for
-that trust boundary when deploying or placing a proxy in front of the server.
+Protected HTTP routes enforce authentication on loopback as well. CEPv1
+plugins register publishers through the in-process API.
 
 ### Listener modes
 
 | enableMTLS | enableOAuth | Listener and protected request requirements |
 | --- | --- | --- |
 | false | false | HTTP; no authentication |
-| false | true | HTTP; bearer token |
+| false | true | HTTPS; bearer token |
 | true | false | HTTPS; client certificate |
 | true | true | HTTPS; client certificate and bearer token |
-
-Bearer-token authentication alone does not enable TLS on this listener.
-Provide an appropriately secured transport if using that mode across a network;
-also account for the loopback exemption when forwarding traffic.
 
 With mTLS enabled, the TLS listener uses `VerifyClientCertIfGiven`: no client
 certificate is needed to reach health, but any certificate that is presented
@@ -109,7 +102,7 @@ The fields below are defined by `AuthConfig` in [v2/server.go](v2/server.go).
 
 | JSON field | Implemented behavior |
 | --- | --- |
-| `enableMTLS` | Enable the TLS listener and require client certificates on protected non-loopback requests |
+| `enableMTLS` | Enable the TLS listener and require client certificates on protected requests |
 | `caCertPath` | PEM trust bundle for inbound client certificates and, with mTLS enabled, outbound callback server certificates |
 | `serverCertPath`, `serverKeyPath` | Serving certificate and private key |
 | `clientCertPath`, `clientKeyPath` | Optional client keypair loaded by the mTLS outbound HTTP client |
@@ -194,8 +187,7 @@ cover host or SNATed traffic.
 ## Client examples
 
 Run these from a separate client pod with the appropriate certificates and
-projected token mounted. Using localhost would exercise the loopback exemption
-and may not match the serving certificate's DNS names.
+projected token mounted. Use a hostname covered by the serving certificate.
 
 ```bash
 API=https://ptp-event-publisher-service.openshift-ptp.svc:9043/api/ocloudNotifications/v2

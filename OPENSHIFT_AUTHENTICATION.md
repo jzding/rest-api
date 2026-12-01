@@ -42,7 +42,7 @@ flowchart TD
     I["Client-certificate issuer"] -->|"clientAuth certificate"| C
     CA["OpenShift Service CA"] -->|"Serving certificate and trust bundle"| S["REST API in cloud-event-proxy"]
     C -->|"Request with enabled credentials"| S
-    S -->|"Protected non-loopback bearer validation"| V["Installed TokenReview validator"]
+    S -->|"Protected bearer validation"| V["Installed TokenReview validator"]
     V -->|"Cache miss: token and audiences"| A["Kubernetes API server"]
     A -->|"Authentication result and audiences"| V
     V -->|"Accepted identity or error"| S
@@ -50,8 +50,8 @@ flowchart TD
 
 The library requires a client certificate and a valid bearer token when both
 mechanisms are enabled. It does not implement OAuth scope checks or
-SubjectAccessReview. `GET /health` bypasses the authentication middleware;
-loopback connections also bypass its checks.
+SubjectAccessReview. `GET /health` bypasses the authentication middleware.
+Protected requests on loopback follow the same checks as other requests.
 
 cloud-event-proxy installs the validator through `Server.SetTokenValidator`.
 The validator caches successful reviews for 30 seconds (maximum 4096 entries),

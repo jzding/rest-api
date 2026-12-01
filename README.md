@@ -34,10 +34,9 @@ cloud-event-proxy caches successful TokenReviews for 30 seconds, up to 4096 entr
 expiry or revocation after validation may take the remaining TTL to be observed.
 This cache is implemented by cloud-event-proxy, not this library.
 
-All data endpoints require each enabled mechanism for non-loopback requests.
-`GET /health` is exempt, and loopback connections bypass the authentication
-middleware. With mTLS enabled, health uses HTTPS but does not require a client
-certificate. Enabling bearer authentication alone leaves the listener on HTTP.
+All data endpoints require each enabled mechanism, including on loopback.
+`GET /health` is exempt. When either mechanism is enabled, health uses HTTPS
+without requiring a client certificate.
 The middleware authenticates credentials; it does not enforce OAuth scopes or
 per-user endpoint RBAC. See the guides above for transport and deployment details.
 

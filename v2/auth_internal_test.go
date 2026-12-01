@@ -214,18 +214,16 @@ func TestValidateEndpointURI(t *testing.T) {
 	}
 }
 
-func TestIsLoopbackRemoteAddr(t *testing.T) {
-	yes := []string{"127.0.0.1:5000", "[::1]:5000", "localhost:5000", "127.0.0.1"}
-	no := []string{"", "10.0.0.1:5000", "192.168.1.1:80", "example.com:80"}
-	for _, a := range yes {
-		if !isLoopbackRemoteAddr(a) {
-			t.Errorf("isLoopbackRemoteAddr(%q) = false, want true", a)
-		}
-	}
-	for _, a := range no {
-		if isLoopbackRemoteAddr(a) {
-			t.Errorf("isLoopbackRemoteAddr(%q) = true, want false", a)
-		}
+func TestTokenRequiredOnLoopback(t *testing.T) {
+	s := &Server{authConfig: &AuthConfig{EnableOAuth: true}}
+	r := httptest.NewRequest(http.MethodGet, "/subscriptions", nil)
+	r.RemoteAddr = "127.0.0.1:12345"
+	w := httptest.NewRecorder()
+	s.combinedAuthMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Fatal("unauthenticated loopback request reached protected handler")
+	})).ServeHTTP(w, r)
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", w.Code)
 	}
 }
 
